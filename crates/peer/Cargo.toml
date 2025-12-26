@@ -5,4 +5,18 @@ edition.workspace = true
 
 [dependencies]
 shared.workspace = true
+
+libp2p.workspace = true
+tokio.workspace = true
+futures.workspace = true
+
+thiserror.workspace = true
 tracing.workspace = true
+tracing-subscriber.workspace = true
+
+serde.workspace = true
+serde_json.workspace = true
+pem.workspace = true
+rand.workspace = true
+
+clap.workspace = true

@@ -1,9 +1,411 @@
+# P2P Messenger Test Environment with NAT
+# Bootstrap node on internet, 9 peers behind NAT gateways
+#
+# Network topology:
+#   internet (10.0.0.0/24) - public network
+#   home1-9 (192.168.1-9.0/24) - private networks behind NAT
+#
+# 10 peers total: 1 bootstrap (public) + 9 behind NAT
+#
+# Usage: podman compose up -d
+
+networks:
+  internet:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 10.0.0.0/24
+
+  home1:
+    driver: bridge
+    internal: true
+    ipam:
+      config:
+        - subnet: 192.168.1.0/24
+
+  home2:
+    driver: bridge
+    internal: true
+    ipam:
+      config:
+        - subnet: 192.168.2.0/24
+
+  home3:
+    driver: bridge
+    internal: true
+    ipam:
+      config:
+        - subnet: 192.168.3.0/24
+
+  home4:
+    driver: bridge
+    internal: true
+    ipam:
+      config:
+        - subnet: 192.168.4.0/24
+
+  home5:
+    driver: bridge
+    internal: true
+    ipam:
+      config:
+        - subnet: 192.168.5.0/24
+
+  home6:
+    driver: bridge
+    internal: true
+    ipam:
+      config:
+        - subnet: 192.168.6.0/24
+
+  home7:
+    driver: bridge
+    internal: true
+    ipam:
+      config:
+        - subnet: 192.168.7.0/24
+
+  home8:
+    driver: bridge
+    internal: true
+    ipam:
+      config:
+        - subnet: 192.168.8.0/24
+
+  home9:
+    driver: bridge
+    internal: true
+    ipam:
+      config:
+        - subnet: 192.168.9.0/24
+
 services:
-  peer:
+  # Bootstrap node on public internet (not behind NAT)
+  bootstrap:
     build:
       context: .
-      dockerfile: Dockerfile
-    container_name: peer
-    hostname: peer
+      dockerfile: containers/peer/Containerfile
+    hostname: bootstrap
     environment:
-      RUST_LOG: trace
+      IDENTITY: /app/data/identity.pem
+      LISTEN: /ip4/0.0.0.0/udp/9000/quic-v1
+    volumes:
+      - ./data/bootstrap:/app/data
+    networks:
+      internet:
+        ipv4_address: 10.0.0.10
+
+  # Gateway 1
+  gateway1:
+    build:
+      context: ./containers/gateway
+    hostname: gateway1
+    cap_add:
+      - NET_ADMIN
+    sysctls:
+      net.ipv4.ip_forward: "1"
+    networks:
+      internet:
+        ipv4_address: 10.0.0.101
+      home1:
+        ipv4_address: 192.168.1.254
+
+  peer1:
+    build:
+      context: .
+      dockerfile: containers/peer/Containerfile
+    hostname: peer1
+    depends_on:
+      - gateway1
+      - bootstrap
+    cap_add:
+      - NET_ADMIN
+    environment:
+      IDENTITY: /app/data/identity.pem
+      GATEWAY: 192.168.1.254
+      BOOTSTRAP: /ip4/10.0.0.10/udp/9000/quic-v1
+    volumes:
+      - ./data/peer1:/app/data
+    networks:
+      home1:
+        ipv4_address: 192.168.1.10
+
+  # Gateway 2
+  gateway2:
+    build:
+      context: ./containers/gateway
+    hostname: gateway2
+    cap_add:
+      - NET_ADMIN
+    sysctls:
+      net.ipv4.ip_forward: "1"
+    networks:
+      internet:
+        ipv4_address: 10.0.0.102
+      home2:
+        ipv4_address: 192.168.2.254
+
+  peer2:
+    build:
+      context: .
+      dockerfile: containers/peer/Containerfile
+    hostname: peer2
+    depends_on:
+      - gateway2
+      - bootstrap
+    cap_add:
+      - NET_ADMIN
+    environment:
+      IDENTITY: /app/data/identity.pem
+      GATEWAY: 192.168.2.254
+      BOOTSTRAP: /ip4/10.0.0.10/udp/9000/quic-v1
+    volumes:
+      - ./data/peer2:/app/data
+    networks:
+      home2:
+        ipv4_address: 192.168.2.10
+
+  # Gateway 3
+  gateway3:
+    build:
+      context: ./containers/gateway
+    hostname: gateway3
+    cap_add:
+      - NET_ADMIN
+    sysctls:
+      net.ipv4.ip_forward: "1"
+    networks:
+      internet:
+        ipv4_address: 10.0.0.103
+      home3:
+        ipv4_address: 192.168.3.254
+
+  peer3:
+    build:
+      context: .
+      dockerfile: containers/peer/Containerfile
+    hostname: peer3
+    depends_on:
+      - gateway3
+      - bootstrap
+    cap_add:
+      - NET_ADMIN
+    environment:
+      IDENTITY: /app/data/identity.pem
+      GATEWAY: 192.168.3.254
+      BOOTSTRAP: /ip4/10.0.0.10/udp/9000/quic-v1
+    volumes:
+      - ./data/peer3:/app/data
+    networks:
+      home3:
+        ipv4_address: 192.168.3.10
+
+  # Gateway 4
+  gateway4:
+    build:
+      context: ./containers/gateway
+    hostname: gateway4
+    cap_add:
+      - NET_ADMIN
+    sysctls:
+      net.ipv4.ip_forward: "1"
+    networks:
+      internet:
+        ipv4_address: 10.0.0.104
+      home4:
+        ipv4_address: 192.168.4.254
+
+  peer4:
+    build:
+      context: .
+      dockerfile: containers/peer/Containerfile
+    hostname: peer4
+    depends_on:
+      - gateway4
+      - bootstrap
+    cap_add:
+      - NET_ADMIN
+    environment:
+      IDENTITY: /app/data/identity.pem
+      GATEWAY: 192.168.4.254
+      BOOTSTRAP: /ip4/10.0.0.10/udp/9000/quic-v1
+    volumes:
+      - ./data/peer4:/app/data
+    networks:
+      home4:
+        ipv4_address: 192.168.4.10
+
+  # Gateway 5
+  gateway5:
+    build:
+      context: ./containers/gateway
+    hostname: gateway5
+    cap_add:
+      - NET_ADMIN
+    sysctls:
+      net.ipv4.ip_forward: "1"
+    networks:
+      internet:
+        ipv4_address: 10.0.0.105
+      home5:
+        ipv4_address: 192.168.5.254
+
+  peer5:
+    build:
+      context: .
+      dockerfile: containers/peer/Containerfile
+    hostname: peer5
+    depends_on:
+      - gateway5
+      - bootstrap
+    cap_add:
+      - NET_ADMIN
+    environment:
+      IDENTITY: /app/data/identity.pem
+      GATEWAY: 192.168.5.254
+      BOOTSTRAP: /ip4/10.0.0.10/udp/9000/quic-v1
+    volumes:
+      - ./data/peer5:/app/data
+    networks:
+      home5:
+        ipv4_address: 192.168.5.10
+
+  # Gateway 6
+  gateway6:
+    build:
+      context: ./containers/gateway
+    hostname: gateway6
+    cap_add:
+      - NET_ADMIN
+    sysctls:
+      net.ipv4.ip_forward: "1"
+    networks:
+      internet:
+        ipv4_address: 10.0.0.106
+      home6:
+        ipv4_address: 192.168.6.254
+
+  peer6:
+    build:
+      context: .
+      dockerfile: containers/peer/Containerfile
+    hostname: peer6
+    depends_on:
+      - gateway6
+      - bootstrap
+    cap_add:
+      - NET_ADMIN
+    environment:
+      IDENTITY: /app/data/identity.pem
+      GATEWAY: 192.168.6.254
+      BOOTSTRAP: /ip4/10.0.0.10/udp/9000/quic-v1
+    volumes:
+      - ./data/peer6:/app/data
+    networks:
+      home6:
+        ipv4_address: 192.168.6.10
+
+  # Gateway 7
+  gateway7:
+    build:
+      context: ./containers/gateway
+    hostname: gateway7
+    cap_add:
+      - NET_ADMIN
+    sysctls:
+      net.ipv4.ip_forward: "1"
+    networks:
+      internet:
+        ipv4_address: 10.0.0.107
+      home7:
+        ipv4_address: 192.168.7.254
+
+  peer7:
+    build:
+      context: .
+      dockerfile: containers/peer/Containerfile
+    hostname: peer7
+    depends_on:
+      - gateway7
+      - bootstrap
+    cap_add:
+      - NET_ADMIN
+    environment:
+      IDENTITY: /app/data/identity.pem
+      GATEWAY: 192.168.7.254
+      BOOTSTRAP: /ip4/10.0.0.10/udp/9000/quic-v1
+    volumes:
+      - ./data/peer7:/app/data
+    networks:
+      home7:
+        ipv4_address: 192.168.7.10
+
+  # Gateway 8
+  gateway8:
+    build:
+      context: ./containers/gateway
+    hostname: gateway8
+    cap_add:
+      - NET_ADMIN
+    sysctls:
+      net.ipv4.ip_forward: "1"
+    networks:
+      internet:
+        ipv4_address: 10.0.0.108
+      home8:
+        ipv4_address: 192.168.8.254
+
+  peer8:
+    build:
+      context: .
+      dockerfile: containers/peer/Containerfile
+    hostname: peer8
+    depends_on:
+      - gateway8
+      - bootstrap
+    cap_add:
+      - NET_ADMIN
+    environment:
+      IDENTITY: /app/data/identity.pem
+      GATEWAY: 192.168.8.254
+      BOOTSTRAP: /ip4/10.0.0.10/udp/9000/quic-v1
+    volumes:
+      - ./data/peer8:/app/data
+    networks:
+      home8:
+        ipv4_address: 192.168.8.10
+
+  # Gateway 9
+  gateway9:
+    build:
+      context: ./containers/gateway
+    hostname: gateway9
+    cap_add:
+      - NET_ADMIN
+    sysctls:
+      net.ipv4.ip_forward: "1"
+    networks:
+      internet:
+        ipv4_address: 10.0.0.109
+      home9:
+        ipv4_address: 192.168.9.254
+
+  peer9:
+    build:
+      context: .
+      dockerfile: containers/peer/Containerfile
+    hostname: peer9
+    depends_on:
+      - gateway9
+      - bootstrap
+    cap_add:
+      - NET_ADMIN
+    environment:
+      IDENTITY: /app/data/identity.pem
+      GATEWAY: 192.168.9.254
+      BOOTSTRAP: /ip4/10.0.0.10/udp/9000/quic-v1
+    volumes:
+      - ./data/peer9:/app/data
+    networks:
+      home9:
+        ipv4_address: 192.168.9.10
